@@ -162,7 +162,20 @@ Clone it there, or edit those paths.
    ```
    Without it weewx still runs; only the FTP step logs errors.
 
-7. Start:
+7. Webcam share for the DivumWX timelapse: mount new.sancapweather.com's
+   folder on 192.168.100.153 read-only at `/mnt/sancapvueweewx` (ringcam
+   on .128 drops the Ring camera image into its `webcam/` every 5 min):
+   ```bash
+   sudo cp -p /etc/fstab /etc/fstab.pre-scwwebcam
+   sudo mkdir -p /mnt/sancapvueweewx
+   echo '192.168.100.153:/home/nfs/weather-stations/sancapvueweewx/public_html  /mnt/sancapvueweewx  nfs  ro,soft,timeo=50,retrans=3,_netdev,nofail  0  0' | sudo tee -a /etc/fstab
+   sudo systemctl daemon-reload && sudo mount /mnt/sancapvueweewx
+   ls -l /mnt/sancapvueweewx/webcam/     # sancap-bayou-view.jpg
+   ```
+   (Needs the `nfs-common` package.) Without it weewx still starts; only
+   the timelapse logs "source image not found".
+
+8. Start:
    ```bash
    docker compose up -d
    ```
@@ -172,14 +185,14 @@ Clone it there, or edit those paths.
    DivumWX's web files into `data/divumwx` (needs internet once; check with
    `docker logs divumwx-assets-scw`).
 
-8. Point things at this machine:
+9. Point things at this machine:
    - **Cloudflare Tunnel:** `weewx.sancapweather.com` → `<this VM's LAN IP>:8090`,
      `sancapweather.net` → `<this VM's LAN IP>:8091`.
    - **osprey's Mosquitto bridge:** `address <this VM's tailscale ip -4>:1884`,
      login `osprey-bridge`.
    - Or just a browser at `http://<host>:8090/`.
 
-9. Optional: install the weekly backup in root's crontab (Sunday 23:45):
+10. Optional: install the weekly backup in root's crontab (Sunday 23:45):
    ```
    45 23 * * 0 /home/jkozik/projects/weewxscwvue/weewxscwbck.sh >> /home/jkozik/projects/weewxscwvue/weewxscwbck.log 2>&1
    ```
@@ -191,7 +204,7 @@ Clone it there, or edit those paths.
    `weewxscwBck/db/weewx.sdb`, `weewxscwBck/db/weewxwd.sdb` (weewx-saratoga) and `weewxscwBck/secrets/weewxscw-mqtt.txt`.
    **It contains secrets; keep it private.**
 
-10. Optional: Zabbix monitoring (see "Monitoring" below).
+11. Optional: Zabbix monitoring (see "Monitoring" below).
 
 ## Verify it's working
 
@@ -237,8 +250,10 @@ docker logs --since 10m weewx-scw 2>&1 | grep "report DivumWXReport"
 | Its own databases | `data/archive/divumwx_extras.sdb` (sunshine, VPD, air quality...); never changes `weewx.sdb`. Backed up weekly with the others |
 | External data (no keys) | Open-Meteo forecast and air quality, aviationweather.gov METAR (**KFMY**, Fort Myers), EMSC earthquakes, NOAA space weather |
 | Cards left out | UV, solar radiation, evapotranspiration (no sensors), pollen (Open-Meteo pollen covers Europe only) |
-| Webcam | `cardWebcam2`, the Ring camera image via Home Assistant (osprey), fetched by ringcam on .128 into the new.sancapweather.com share; nginx-divumwx proxies `/webcam/` to it. See NOTES.md 2026-11-25 |
-| Off | Weather alerts (need an OpenWeatherMap key in `[WeatherAPI] [[Alerts]] app_id` and `enabled = True`), AuroraWatch (UK only), Timelapse and Boltek services |
+| Webcam | `cardWebcam` (slot 1, `webcam_mode = 24hr`: the Ring camera has night vision). The Ring image via Home Assistant (osprey), fetched by ringcam on .128 into the new.sancapweather.com share; nginx-divumwx proxies `/webcam/` to it. See NOTES.md 2026-11-25 |
+| Timelapse | `user.divumwx.TimelapseService`: every 10 min (week 30 min) it adds a frame from `/mnt/scwshare/webcam/sancap-bayou-view.jpg` (the NFS share, install step 7) to day/week/month/year/all-time videos in `data/divumwx/webcam-timelapse/`, day and night (`capture_at_night = True`). Needs ffmpeg (in the Dockerfile, +~430 MB). Clicking the webcam card plays them. Daily videos are kept 3 days; the folder is left out of the backup. See NOTES.md 2026-11-29 |
+| Weather alerts | OpenWeatherMap, key in `[WeatherAPI] [[Alerts]] app_id` (`enabled = True`), polled every 30 min |
+| Off | AuroraWatch (UK only), Boltek lightning service (no sensor) |
 | Title | "SanCapWeather.net" from `[StdReport] [[DivumWXReport]] [[[Extras]]] station_title`, via a LOCAL CHANGE in `skins/DivumWX/jsondata/archive.json.tmpl`. Without it DivumWX would show `[Station] location`, which Seasons uses |
 
 **Why no installer:** DivumWX's installer is interactive and puts its web

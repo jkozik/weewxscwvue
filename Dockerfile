@@ -19,8 +19,11 @@ RUN env -u PIP_TARGET -u PYTHONPATH /opt/venv/bin/pip install --no-cache-dir pah
 RUN env -u PIP_TARGET -u PYTHONPATH /opt/venv/bin/pip install --no-cache-dir six
 # DivumWX dashboard (sancapweather.net) needs skyfield (astronomy) and
 # requests. Pinned to the versions weewxrtlsdr's DivumWX 2.2.1 runs.
-# No ffmpeg yet: it's only for the webcam timelapse (+~430 MB); add it with
-# the webcam later.
 RUN env -u PIP_TARGET -u PYTHONPATH /opt/venv/bin/pip install --no-cache-dir \
     skyfield==1.55 requests==2.34.2
+# ffmpeg: DivumWX's webcam timelapse for sancapweather.net (appends one
+# frame per capture to day/week/month/year/all-time videos). +~430 MB, as in
+# weewxrtlsdr.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 USER weewx

@@ -21,6 +21,15 @@ services:
       - type: bind
         source: ./data
         target: /data
+      # new.sancapweather.com's share on 192.168.100.153 (host NFS mount,
+      # read-only, see /etc/fstab), where ~/projects/ringcam on .128 drops the
+      # webcam image every 5 min. Only for DivumWX's timelapse. The mount
+      # point itself is bound (not .../webcam), so weewx still starts if the
+      # NFS mount is missing; the timelapse just logs "source image not found".
+      - type: bind
+        source: /mnt/sancapvueweewx
+        target: /mnt/scwshare
+        read_only: true
     environment:
       - TZ=America/New_York
     # Healthy = both:

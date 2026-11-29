@@ -510,6 +510,37 @@ new.sancapweather.com. The old sancapweather.com (Cumulus, 22222 Envoy,
 - Back out: restore that backup and restart weewx. Remove the volume line
   from `nginx-divumwx` and `docker compose up -d --no-deps nginx-divumwx`.
 
+## 2026-11-29: DivumWX webcam timelapse, 24 hours a day (branch `timelapse`)
+
+- Same approach as weewxrtlsdr (new.napervilleweather.net): DivumWX's
+  `TimelapseService` copies the webcam image every 10 min (week every
+  30 min) and appends it with ffmpeg to day/week/month/year/all-time videos
+  in `data/divumwx/webcam-timelapse/`. Clicking the webcam card plays them.
+- The image has to be a local file, so the user mounted new.sancapweather.com's
+  share read-only: `/etc/fstab` line `192.168.100.153:/home/nfs/weather-stations/sancapvueweewx/public_html
+  /mnt/sancapvueweewx nfs ro,soft,timeo=50,retrans=3,_netdev,nofail`
+  (same options as weewxrtlsdr's `/mnt/nwcom`; old fstab
+  `/etc/fstab.pre-scwwebcam-20261129`). docker-compose.yml binds the mount
+  point (not `.../webcam`) to `/mnt/scwshare` in weewx-scw, so weewx still
+  starts if NFS is down. `[Timelapse] source_image` is the absolute path
+  `/mnt/scwshare/webcam/sancap-bayou-view.jpg` (os.path.join ignores
+  site_root for an absolute path).
+- 24 hours a day (user's choice; the Ring camera has night vision):
+  `[Timelapse] capture_at_night = True`, card `webcam_mode = 24hr`. The card
+  moved from slot 2 (`cardWebcam2`) to slot 1 (`cardWebcam`), the slot that
+  opens the timelapse. Its live image still comes through nginx-divumwx's
+  `/webcam/` proxy to .128, unchanged.
+- Dockerfile: `apt-get install ffmpeg` (image 389 → 820 MB).
+  `TimelapseService` added to `data_services` after `WeatherAPIService`,
+  as in weewxrtlsdr. weewxscwbck.sh leaves out `data/divumwx/webcam-timelapse/`.
+- By then ringcam on .128 (cleaned up in its own session) used the ring-mqtt
+  snapshot entity (1280x720) and also uploads `camera_status.txt`.
+- Back out: old image tag `weewxscw-weewx:pre-timelapse`; config
+  `data/weewx.conf.pre-timelapse-20261129`. Restore that config,
+  `git switch main`, `docker compose up -d --no-deps weewx` (rebuilds from
+  main; or `docker tag weewxscw-weewx:pre-timelapse weewxscw-weewx` first
+  to skip the build). The fstab line can stay; it's harmless.
+
 ## Still to do
 
 - Watch weewxscw for a few days, then retire Cumulus and the Windows VM
@@ -520,5 +551,5 @@ new.sancapweather.com. The old sancapweather.com (Cumulus, 22222 Envoy,
   (MQTTSubscribe, like weewxrtlsdr's indoor sensor).
 - Optional: 15-second realtime for new.sancapweather.com (clientraw.txt
   more often than each archive record). Decided to study it more first.
-- DivumWX: webcam timelapse (needs ffmpeg in the image); later upgrade both stations to the current DivumWX
+- DivumWX: later upgrade both stations to the current DivumWX
   together.

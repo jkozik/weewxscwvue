@@ -761,7 +761,7 @@ version = 5.5.2
     # This section specifies which services should be run and in what order.
     [[Services]]
         prep_services = weewx.engine.StdTimeSynch
-        data_services = user.divumwx.SkyfieldLoopData, user.divumwx.DataInjectService, user.divumwx.CloudCoverageOverrideService, user.divumwx.LiveDataService, user.divumwx.WeatherAPIService, user.divumwx_meteoalarm.MeteoalarmService
+        data_services = user.divumwx.SkyfieldLoopData, user.divumwx.DataInjectService, user.divumwx.CloudCoverageOverrideService, user.divumwx.LiveDataService, user.divumwx.WeatherAPIService, user.divumwx.TimelapseService, user.divumwx_meteoalarm.MeteoalarmService
         process_services = weewx.engine.StdConvert, weewx.engine.StdCalibrate, weewx.engine.StdQC, weewx.wxservices.StdWXCalculate, user.ws.WsWXCalculate
         xtype_services = weewx.wxxtypes.StdWXXTypes, weewx.wxxtypes.StdPressureCooker, weewx.wxxtypes.StdRainRater, weewx.wxxtypes.StdDelta, user.wsxtypes.StdWSXTypes, user.divumwx.AirDensityService, user.divumwx.vpdService, user.divumwx.LastNonZeroService
         archive_services = weewx.engine.StdArchive, user.ws.WsArchive, user.divumwx.SunshineDuration, user.divumwx.DivumwxExtrasService
@@ -865,16 +865,16 @@ version = 5.5.2
     in_northern_hemisphere = True
     page_background = seasonal
     rain_sensor = tipping
-    enabled_cards = cardClockOutlook, cardCurrent, cardForecast, cardTemperature, cardAnemometer, cardWindCompass, cardBarometer, cardHumidity, cardEarthDaylight, cardSolarDial, cardGeocentric, cardMoonPhase, cardGreenhouseGas, cardEarthquake, cardWindyRadar, cardTippingRain, cardVapourPressureDeficit, cardWebcam2
+    enabled_cards = cardClockOutlook, cardCurrent, cardForecast, cardTemperature, cardAnemometer, cardWindCompass, cardBarometer, cardHumidity, cardEarthDaylight, cardSolarDial, cardGeocentric, cardMoonPhase, cardGreenhouseGas, cardEarthquake, cardWindyRadar, cardTippingRain, cardVapourPressureDeficit, cardWebcam
     solar_cards_asked = yes
     default_cards_added = cardWindyRadar,
     
     # Ring camera via Home Assistant (osprey): ~/projects/ringcam on .128 FTPs it
     # to new.sancapweather.com every 5 min; nginx-divumwx proxies /webcam/ to it.
-    # Webcam slot 2, not 1: slot 1 opens a timelapse (none yet).
-    webcam2_title = Bayou View from the Deck
-    webcam2_image = webcam/sancap-bayou-view.jpg
-    webcam2_mode = daylight
+    # Slot 1: clicking it opens the timelapse ([Timelapse]). 24hr: night vision.
+    webcam_title = Bayou View from the Deck
+    webcam_image = webcam/sancap-bayou-view.jpg
+    webcam_mode = 24hr
 [WeatherAPI]
     [[Alerts]]
         app_id = replace_me
@@ -936,10 +936,14 @@ version = 5.5.2
         data_path = /data/divumwx/jsondata/metofficerss.txt
 [Timelapse]
     site_root = /data/divumwx
-    source_image = webcam/fixed2.jpg
+    # Absolute path (os.path.join ignores site_root then): the NFS share
+    # bind-mounted read-only by docker-compose.yml. ringcam rewrites it every 5 min.
+    source_image = /mnt/scwshare/webcam/sancap-bayou-view.jpg
     capture_interval = 600
     week_interval = 1800
     output_dir = webcam-timelapse
+    # 24 hours a day: the Ring camera has night vision.
+    capture_at_night = True
 [BoltekLightning]
     source_file = NSDRealtime.json
     close_distance = 16

@@ -28,9 +28,11 @@ mkdir -p ${BCKDIR}/project ${BCKDIR}/db
 # Project files; the databases are snapshotted separately below.
 # data/divumwx: its static web files ARE kept (so a restore doesn't depend on
 # GitHub still serving the release zips); jsondata/ and skyfield-data/ are
-# regenerated/re-downloaded by weewx, so they're left out.
+# regenerated/re-downloaded by weewx, and webcam-timelapse/ (videos, hundreds
+# of MB, rebuilt as frames arrive) isn't worth keeping, so they're left out.
 rsync -a --delete --exclude 'data/archive/' --exclude '*.log' \
   --exclude 'data/divumwx/jsondata/' --exclude 'data/divumwx/skyfield-data/' \
+  --exclude 'data/divumwx/webcam-timelapse/' \
   ${PROJ}/ ${BCKDIR}/project/ || { echo "rsync FAILED"; exit 1; }
 
 # MQTT broker logins (plain text; the only copy outside the broker's hashed
