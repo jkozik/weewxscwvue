@@ -22,7 +22,8 @@ Vantage Vue ISS ──radio, ch 1──▶ Davis Envoy ──▶ WiFiLogger (TCP
                                   └──────────────────────────────────┼──────┘
                        ftp-sancapvueweewx (k8s on .208:30521) ◀──────┘
                          ──▶ NFS 192.168.100.153:/home/nfs/weather-stations/
-                             sancapvueweewx/public_html ──▶ new.sancapweather.com
+                             sancapvueweewx/public_html ──▶ sancapweather.com
+                             (k8s deployment scwvueweewx on .208)
 ```
 (The :8091 line is sancapweather.net, the DivumWX dashboard.)
 
@@ -42,10 +43,12 @@ Vantage Vue ISS ──radio, ch 1──▶ Davis Envoy ──▶ WiFiLogger (TCP
   extension and three extra skins write `clientraw*.txt`, `WEEWXtags.php`,
   `gauge-data.txt`, graphs and NOAA reports to **`data/saratoga_html/`**
   (not `public_html`). The weewx FTP report uploads only that folder to the
-  `ftp-sancapvueweewx` server, for a Saratoga-templates site
-  (new.sancapweather.com, built separately). Same setup as weewxrtlsdr →
-  napervilleweather.com. The current sancapweather.com (Cumulus on the
-  22222 Envoy, `sancap/` folder) is separate and untouched.
+  `ftp-sancapvueweewx` server, for the Saratoga-templates site
+  **sancapweather.com** (built separately: Docker on .128 as
+  new.sancapweather.com until 2026-11-30, now the Kubernetes deployment
+  `scwvueweewx` on .208, reading the same NFS folder). Same setup as
+  weewxrtlsdr → napervilleweather.com. The old Cumulus site (22222 Envoy,
+  `sancap/` folder) is separate and untouched.
 - **DivumWX dashboard:** [sancapweather.net](https://sancapweather.net/)
   (title "SanCapWeather.net") is the [DivumWX](https://github.com/Millardiang/weewx-divumwx)
   2.2.1 skin, served by `nginx-divumwx-scw` on host port **8091** through
@@ -162,7 +165,7 @@ Clone it there, or edit those paths.
    ```
    Without it weewx still runs; only the FTP step logs errors.
 
-7. Webcam share for the DivumWX timelapse: mount new.sancapweather.com's
+7. Webcam share for DivumWX (live image and timelapse): mount sancapweather.com's
    folder on 192.168.100.153 read-only at `/mnt/sancapvueweewx` (ringcam
    on .128 drops the Ring camera image into its `webcam/` every 5 min):
    ```bash
@@ -250,7 +253,7 @@ docker logs --since 10m weewx-scw 2>&1 | grep "report DivumWXReport"
 | Its own databases | `data/archive/divumwx_extras.sdb` (sunshine, VPD, air quality...); never changes `weewx.sdb`. Backed up weekly with the others |
 | External data (no keys) | Open-Meteo forecast and air quality, aviationweather.gov METAR (**KFMY**, Fort Myers), EMSC earthquakes, NOAA space weather |
 | Cards left out | UV, solar radiation, evapotranspiration (no sensors), pollen (Open-Meteo pollen covers Europe only) |
-| Webcam | `cardWebcam` (slot 1, `webcam_mode = 24hr`: the Ring camera has night vision). The Ring image via Home Assistant (osprey), fetched by ringcam on .128 into the new.sancapweather.com share; nginx-divumwx proxies `/webcam/` to it. See NOTES.md 2026-11-25 |
+| Webcam | `cardWebcam` (slot 1, `webcam_mode = 24hr`: the Ring camera has night vision). The Ring image via Home Assistant (osprey), fetched by ringcam on .128 into the sancapvueweewx NFS share; nginx-divumwx serves `/webcam/` from this host's read-only mount of it (install step 7). See NOTES.md 2026-11-25 |
 | Timelapse | `user.divumwx.TimelapseService`: every 10 min (week 30 min) it adds a frame from `/mnt/scwshare/webcam/sancap-bayou-view.jpg` (the NFS share, install step 7) to day/week/month/year/all-time videos in `data/divumwx/webcam-timelapse/`, day and night (`capture_at_night = True`). Needs ffmpeg (in the Dockerfile, +~430 MB). Clicking the webcam card plays them. Daily videos are kept 3 days; the folder is left out of the backup. See NOTES.md 2026-11-29 |
 | Weather alerts | OpenWeatherMap, key in `[WeatherAPI] [[Alerts]] app_id` (`enabled = True`), polled every 30 min |
 | Off | AuroraWatch (UK only), Boltek lightning service (no sensor) |
@@ -283,7 +286,7 @@ weewx174.kozik.net:
 |---|---|---|
 | `weewxscw.website.health` (0 ok / 1 banner / 2 stale / 3 down) | 5m | `min(...,#2)>0` (High) |
 | `weewxscw.divumwx.health` (sancapweather.net: 0 ok / 1 wrong content / 2 stale / 3 down) | 5m | `min(...,#2)>0` (High) |
-| `weewxscw.webcam.age[net]`, `[new]`, `[com]` (minutes since the webcam image changed on sancapweather.net / new.sancapweather.com / sancapweather.com; 999 unreachable) | 5m | `min(...,#2)>15` (Average) |
+| `weewxscw.webcam.age[net]`, `[com]` (minutes since the webcam image changed on sancapweather.net / sancapweather.com; 999 unreachable) | 5m | `min(...,#2)>15` (Average) |
 | `weewxscw.archive[age]` (minutes) | 5m | `last(...)>35` (High) |
 | `weewxscw.archive[outtemp]` (1/0) | 5m | `max(...,30m)=0` (High) |
 | `weewxscw.archive[rxcheck]` (%, Numeric float) | 5m | `avg(...,1h)<50` (Warning) |
@@ -299,7 +302,7 @@ numbers:
 - `SCW OK/Problem`: 1 OK, 0 Problem. Used by the four `container.health`
   items and `archive[outtemp]`.
 - `SCW no data`: -1 and 999 → No data. Used by `archive[age]` (units
-  `min`), the three `webcam.age` items (`min`), `archive[rxcheck]` (`%`)
+  `min`), the two `webcam.age` items (`min`), `archive[rxcheck]` (`%`)
   and `backup.age` (`days`).
 
 ## Things to know

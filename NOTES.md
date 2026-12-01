@@ -541,6 +541,24 @@ new.sancapweather.com. The old sancapweather.com (Cumulus, 22222 Envoy,
   main; or `docker tag weewxscw-weewx:pre-timelapse weewxscw-weewx` first
   to skip the build). The fstab line can stay; it's harmless.
 
+## 2026-12-01: webcam served from the NFS mount; new.sancapweather.com is now sancapweather.com
+
+- The user moved the WEEWX Saratoga site from Docker on .128 (:8087,
+  new.sancapweather.com) to Kubernetes on .208 (deployment/service
+  `scwvueweewx`, same NFS folder `sancapvueweewx/public_html`) and renamed
+  it sancapweather.com. The .128 container is gone and new.sancapweather.com
+  no longer resolves.
+- That broke sancapweather.net's webcam card, whose `/webcam/` still proxied
+  to .128:8087. Fixed (branch `webcam-local`): `nginx-divumwx` now binds the
+  host's NFS mount `/mnt/sancapvueweewx` read-only at `/srv/scwshare` and
+  serves `location /webcam/ { alias /srv/scwshare/webcam/; }`, the same files
+  the timelapse reads. No dependency on .128 anymore (except ringcam itself).
+- Zabbix: `weewxscw.webcam.age[new]` dropped from the script (it would only
+  return 999). The `[com]` URL (`/mount/webcam/...` on sancapweather.com)
+  now tests the Kubernetes site.
+- Back out: `git switch main && docker compose up -d --no-deps nginx-divumwx`
+  (proxy version; only useful if .128:8087 comes back).
+
 ## Still to do
 
 - Watch weewxscw for a few days, then retire Cumulus and the Windows VM

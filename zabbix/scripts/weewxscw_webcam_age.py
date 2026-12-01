@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Age of the Sanibel webcam image on a public site, in whole minutes.
 
-Usage: weewxscw_webcam_age.py net|new|com   (item weewxscw.webcam.age[...])
+Usage: weewxscw_webcam_age.py net|com   (item weewxscw.webcam.age[...])
 Prints the minutes since the image's Last-Modified, or 999 if the site
 can't be reached or doesn't say (value map "SCW no data").
 
@@ -19,7 +19,6 @@ import urllib.request
 
 SITES = {
     "net": "https://sancapweather.net/webcam/sancap-bayou-view.jpg",
-    "new": "https://new.sancapweather.com/mount/webcam/sancap-bayou-view.jpg",
     "com": "https://sancapweather.com/mount/webcam/sancap-bayou-view.jpg",
 }
 
