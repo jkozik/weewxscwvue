@@ -57,7 +57,11 @@ services:
           cpus: '1.0'
           # 384M before DivumWX (skyfield + ~13 services); weewxrtlsdr's
           # weewx with DivumWX uses ~530M, including its rtldavis decoder.
-          memory: 768M
+          # 768M -> 1G on 2026-12-03: weewxd reached 713M RSS (peak 805M
+          # with cache) 4 days after the timelapse was added and hit the cap
+          # 157 times. Applied live with `docker update --memory 1g
+          # --memory-swap 1g weewx-scw` (no restart). Watch for a leak.
+          memory: 1G
         reservations:
           cpus: '0.1'
           memory: 64M
