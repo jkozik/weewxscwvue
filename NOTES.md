@@ -559,6 +559,26 @@ new.sancapweather.com. The old sancapweather.com (Cumulus, 22222 Envoy,
 - Back out: `git switch main && docker compose up -d --no-deps nginx-divumwx`
   (proxy version; only useful if .128:8087 comes back).
 
+## 2026-12-04: Wunderground / PWSweather / CWOP uploads
+
+weewx-scw took over the uploads from the Florida Cumulus VM (.173), and the
+user turned off the Cumulus uploads at the same time.
+Stations: WU KFLSANIB27 (the Vue), PWSweather SANCAPWEATHER, and CWOP FW8511.
+
+- How: the existing `[StdRESTful]` `[[Wunderground]]`, `[[PWSweather]]` and
+  `[[CWOP]]` subsections of `data/weewx.conf` were filled in place, not
+  pasted in as a second `[StdRESTful]`. The conf is gitignored, so the
+  secrets stay local.
+  WU uses the 8-character station key. Rapidfire is off; maybe try it later.
+- One restart at 23:08 EST. The first record (23:10) was published to WU and
+  CWOP (aprs.fi shows `.weewx-5.5.2-Vantage`).
+  PWSweather first failed with HTTP 401 "Not a valid Station ID/Password"
+  because the password was wrong. PWSweather needs the station's 32-character
+  key. With the corrected key (one more restart, 23:18), all three published
+  the 23:20 record.
+- Back out: restore `data/weewx.conf.20261205040831`, or set `enable = false`
+  in the three sections, then `docker restart weewx-scw`.
+
 ## Still to do
 
 - Watch weewxscw for a few days, then retire Cumulus and the Windows VM
